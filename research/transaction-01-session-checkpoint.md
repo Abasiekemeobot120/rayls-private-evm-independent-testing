@@ -45,12 +45,12 @@
 - Do not conflate application fee and chain gas fee.
 
 ## Source-level findings
-- EnygmaRelay.relay() checks authorized relayer and signed rate.
-- It validates fee-note details when applicable.
-- It executes permitted target calls and reverts if a call fails.
-- _settle() checks minimum fee and transfers treasury commission.
-- _checkNote() reconstructs the expected fee-note commitment.
-- Actual vault proof-verification path has not yet been independently traced for this transaction.
+- Verified EnygmaRelay source checks relayer authorization and the signed rate, executes permitted target calls, and performs fee settlement.
+- The relay emits FeeSettled with amount 88.32 RLS, relayerPart 0.30 RLS, and treasuryPart 11.52 RLS.
+- A separate 11.52 RLS Transfer log names Jerome as recipient. The matching amounts do not establish that this transfer is the treasury movement or identify the treasury recipient.
+- Pinned Enygma source at commit 8f03f58cf6e58e882736a4088f958f8fbb993a0a traces transferV2 through receipt checks, proof verification, ciphertext-hash validation, input nullification, and output commitment insertion.
+- The observed one-input, three-output, 10-element statement shape maps in that source to the relayer-fee circuit, VK slot 3; ciphertext hash is at statement offset 9.
+- The pinned vault source has not been byte-for-byte matched to the deployed nested target. Treat these as source-level findings, not proof of deployed implementation identity.
 
 ## Environment
 - eth_abi: not installed.
@@ -59,23 +59,25 @@
 - No packages installed during this investigation.
 - Continue with Python standard library unless a dependency is explicitly approved.
 
-## Exact stopping point
-- Transaction calldata retrieved successfully using eth_getTransactionByHash.
-- Saved originally at /tmp/tx01_input.txt.
+## Calldata investigation — completed
+- Transaction calldata was retrieved using eth_getTransactionByHash.
 - Permanent copy: evidence/transaction-01-calldata.txt.
-- Next task: decode the four top-level ABI argument offsets from the calldata:
-  calls, fee, price, priceSignature.
-- The last proposed decoding command has NOT yet been executed.
+- Outer selector: 0x28fbd055 (relay); one nested call targets 0x97b5d78dbe06d8c8c843f87b5aa2d8587b890795.
+- Nested selector: 0xaacd552c (transferV2); nested calldata length: 4,900 bytes.
+- ProofReceipt contains eight 32-byte proof words, a 10-element public statement, one input, and three outputs.
+- ciphertextI has three 1,088-byte entries; ciphertextII has three 108-byte entries.
+- 1,088 bytes matches the ML-KEM-768 ciphertext size, but length alone does not prove generation or successful decapsulation.
+- In the pinned Go source, EncryptPayload produces 92 bytes (12-byte nonce, 64-byte plaintext, 16-byte GCM tag), and inspected payment-prover call sites assign that output directly to EncTxData.
+- The transaction's 108-byte ciphertextII entries are therefore not explained by those inspected call sites. The relayer validator accepts non-empty sealed payloads up to a maximum and does not require 108 bytes. The discrepancy remains unresolved.
 
 ## Outstanding Transaction 01 investigation
-1. Decode actual relay calldata and nested calls.
-2. Identify the vault called and inspect its proof-verification implementation.
-3. Trace the actual proof receipt and on-chain acceptance evidence.
-4. Trace the browser-side proof-generation path where source permits.
-5. Investigate ML-KEM-768 and AES-256-GCM implementation and applicability to this transaction.
-6. Record the controlled corrupted-ciphertext test accurately, distinguishing local tests from historical transaction evidence.
-7. Reconcile fee accounting and token transfers.
-8. Close Transaction 01 with explicit evidence boundaries before starting Transaction 02.
+1. Establish whether the pinned vault source corresponds to the deployed nested target and verify the deployed verifier configuration.
+2. Resolve the 92-byte EncryptPayload output versus the 108-byte ciphertextII entries, if further applicable source or build evidence is available.
+3. Trace browser-side proof generation; the inspected Go proof client does not establish browser-side generation.
+4. Investigate recipient-side decryption and note reconstruction; the recipient's decrypted note and exact 20 RLS receipt are not independently established.
+5. Keep any controlled corrupted-ciphertext tests separate from evidence about this historical transaction.
+6. Reconcile fee accounting, treasury recipient identity, and the separate 11.52 RLS Transfer log.
+7. Review and commit the Transaction 01 report and updated checkpoint before starting Transaction 02.
 
 ## Methodology
 - One command at a time.
