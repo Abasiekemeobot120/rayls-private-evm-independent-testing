@@ -24,6 +24,16 @@ See [Research Methodology](research/methodology.md).
 - Recorded fee amount: 88.32 RLS.
 - Recorded treasury allocation: 11.52 RLS.
 
+### Transaction 02 — Rayls Sovereign Local Private EVM Transfer
+
+[Read the Transaction 02 investigation](transactions/transaction-02.md)
+
+Status: Completed local transaction and participant RPC comparison.
+
+Transaction hash: `0xbcbee65e4cb19925a9d91d832c0a226924e8530018985e99a6f904006e125a29`
+
+The investigation records a successful transaction on Participant A, its USDr transfer evidence, and the absence of the transaction and receipt from the queried Participant B RPC endpoint. Conclusions are limited to the tested local environment and RPC observations.
+
 Further transactions and verification results will be added as they are investigated.
 
 ## Evidence standard
